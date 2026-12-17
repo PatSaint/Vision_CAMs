@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cámaras de Casa</title>
+  <title>Vision CAMs</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -796,6 +796,105 @@
       justify-content: space-between;
       gap: 10px;
     }
+
+    /* Modal de Guía rápida paso a paso */
+    .guide-win {
+      width: min(560px, 94vw);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .guide-progress {
+      height: 4px;
+      background: var(--surface-2);
+    }
+    .guide-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #22c55e);
+      transition: width 0.25s ease;
+    }
+    .guide-body {
+      padding: 26px 26px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .guide-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .guide-body h3 {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .guide-body p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .guide-tips {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .guide-tip {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .guide-tip-ico {
+      font-size: 18px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .guide-foot {
+      padding: 14px 22px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .guide-dontshow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .guide-dontshow input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .guide-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     @media (max-width: 760px) {
       .rec-body { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; }
       .rec-sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
@@ -867,7 +966,7 @@
           </svg>
         </div>
         <div class="brand-text">
-          <h1>Cámaras de Casa</h1>
+          <h1 data-i18n="appTitle">Vision CAMs</h1>
           <div class="brand-sub">
             <span id="globalStatus" class="status-pill">
               <span class="pulse"></span>
@@ -880,6 +979,8 @@
       </div>
 
       <div class="actions">
+        <button id="btnLang" class="btn" title="Cambiar idioma / Switch language" style="min-width:48px;justify-content:center;">ES</button>
+
         <button id="btnLayout" class="btn" title="Cambiar diseño de grilla">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
@@ -892,21 +993,28 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
           </svg>
-          <span class="lbl">Recargar</span>
+          <span class="lbl" data-i18n="reload">Recargar</span>
         </button>
 
         <button id="btnRecordings" class="btn" title="Ver videos grabados en el NAS">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><line x1="8" y1="14" x2="16" y2="14"/>
           </svg>
-          <span class="lbl">Grabaciones</span>
+          <span class="lbl" data-i18n="recordings">Grabaciones</span>
         </button>
 
         <button id="btnFullscreen" class="btn primary" title="Ver en pantalla completa (tercer monitor)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
           </svg>
-          <span class="lbl">Pantalla completa</span>
+          <span class="lbl" data-i18n="fullscreen">Pantalla completa</span>
+        </button>
+
+        <button id="btnGuide" class="btn" title="Ver guía rápida de uso">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span class="lbl" data-i18n="guide">Guía</span>
         </button>
 
         <button id="btnSettings" class="btn" title="Ajustes y opciones">
@@ -914,7 +1022,7 @@
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <span class="lbl">Ajustes</span>
+          <span class="lbl" data-i18n="settings">Ajustes</span>
         </button>
       </div>
     </header>
@@ -923,7 +1031,7 @@
       <div class="focus-title">
         <span id="focusTitleText">Cámara</span>
       </div>
-      <button id="btnExitFocus" class="btn primary">← Ver todas las cámaras</button>
+      <button id="btnExitFocus" class="btn primary" data-i18n="backAll">← Ver todas las cámaras</button>
     </div>
 
     <main class="stage">
@@ -935,47 +1043,54 @@
   <div id="drawerBackdrop" class="drawer-backdrop"></div>
   <aside id="drawer" class="drawer" aria-label="Ajustes">
     <div class="drawer-head">
-      <h2>Ajustes</h2>
-      <button id="btnCloseDrawer" class="btn">Cerrar</button>
+      <h2 data-i18n="settings">Ajustes</h2>
+      <button id="btnCloseDrawer" class="btn" data-i18n="close">Cerrar</button>
     </div>
     <div class="drawer-body">
       <div>
-        <div class="section-title">Apariencia</div>
+        <div class="section-title" data-i18n="appearance">Apariencia</div>
         <button id="btnTheme" class="btn" style="width:100%; justify-content:center;">
           Cambiar a Modo Claro
         </button>
       </div>
 
       <div>
-        <div class="section-title">Nombres de las cámaras</div>
+        <div class="section-title" data-i18n="camNames">Nombres de las cámaras</div>
         <div id="namesForm"></div>
-        <button id="btnSaveNames" class="btn primary" style="width:100%; justify-content:center; margin-top:6px;">
+        <button id="btnSaveNames" class="btn primary" style="width:100%; justify-content:center; margin-top:6px;" data-i18n="saveNames">
           Guardar nombres
         </button>
       </div>
 
       <div>
-        <div class="section-title">Ver desde el celular o tablet</div>
+        <div class="section-title" data-i18n="mobileAccess">Ver desde el celular o tablet</div>
         <div class="info-box">
-          Si estás conectado al mismo Wi-Fi de casa, podés abrir las cámaras desde cualquier celular ingresando a:
+          <span data-i18n="mobileAccessHint">Si estás conectado al mismo Wi-Fi de casa, podés abrir las cámaras desde cualquier celular ingresando a:</span>
           <code id="lanHint">http://&lt;IP-DE-TU-PC&gt;:1984/</code>
         </div>
       </div>
 
       <div>
-        <div class="section-title">Grabación en NAS</div>
-        <button id="btnOpenRecCfgFromDrawer" class="btn primary" style="width:100%; justify-content:center;">
+        <div class="section-title" data-i18n="nasRecording">Grabación en NAS</div>
+        <button id="btnOpenRecCfgFromDrawer" class="btn primary" style="width:100%; justify-content:center;" data-i18n="openNasCfg">
           ⚙️ Configurar grabación en el NAS
         </button>
       </div>
 
       <div>
-        <div class="section-title">Modo técnico (avanzado)</div>
+        <div class="section-title" data-i18n="help">Ayuda</div>
+        <button id="btnOpenGuideFromDrawer" class="btn" style="width:100%; justify-content:center;" data-i18n="openGuide">
+          ❓ Ver guía rápida paso a paso
+        </button>
+      </div>
+
+      <div>
+        <div class="section-title" data-i18n="techMode">Modo técnico (avanzado)</div>
         <div class="tech-links">
-          <button class="btn tech-open" data-url="admin.html" data-title="Panel go2rtc">Panel go2rtc</button>
-          <button class="btn tech-open" data-url="add.html" data-title="Agregar cámara">Agregar cámara</button>
-          <button class="btn tech-open" data-url="config.html" data-title="Archivo config">Archivo config</button>
-          <button class="btn tech-open" data-url="log.html" data-title="Ver registros">Ver registros</button>
+          <button class="btn tech-open" data-url="admin.html" data-title="Panel go2rtc" data-i18n="techPanel">Panel go2rtc</button>
+          <button class="btn tech-open" data-url="add.html" data-title="Agregar cámara" data-i18n="techAdd">Agregar cámara</button>
+          <button class="btn tech-open" data-url="config.html" data-title="Archivo config" data-i18n="techCfg">Archivo config</button>
+          <button class="btn tech-open" data-url="log.html" data-title="Ver registros" data-i18n="techLog">Ver registros</button>
         </div>
       </div>
     </div>
@@ -1000,15 +1115,15 @@
     <div class="modal-win">
       <div class="modal-head">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-          <h3 id="recModalTitle">📼 Grabaciones NAS</h3>
+          <h3 id="recModalTitle" data-i18n="recModalTitle">📼 Grabaciones NAS</h3>
           <div class="rec-tabs">
-            <button id="tabRecVideos" class="rec-tab active">🎬 Ver videos</button>
-            <button id="tabRecConfig" class="rec-tab">⚙️ Configurar grabación</button>
+            <button id="tabRecVideos" class="rec-tab active" data-i18n="tabVideos">🎬 Ver videos</button>
+            <button id="tabRecConfig" class="rec-tab" data-i18n="tabConfig">⚙️ Configurar grabación</button>
           </div>
         </div>
         <div class="modal-actions">
-          <button id="btnReloadRec" class="btn">Actualizar</button>
-          <button id="btnCloseRecModal" class="btn primary">Cerrar</button>
+          <button id="btnReloadRec" class="btn" data-i18n="refresh">Actualizar</button>
+          <button id="btnCloseRecModal" class="btn primary" data-i18n="close">Cerrar</button>
         </div>
       </div>
       <div id="recVideosPane" class="rec-body">
@@ -1191,8 +1306,8 @@
           </div>
         </div>
         <div class="rec-cfg-footer">
-          <button id="btnCleanupNow" class="btn">🧹 Limpiar antiguos ahora</button>
-          <button id="btnSaveFullRecCfg" class="btn primary">💾 Guardar y aplicar cambios</button>
+          <button id="btnCleanupNow" class="btn" data-i18n="cleanupNow">🧹 Limpiar antiguos ahora</button>
+          <button id="btnSaveFullRecCfg" class="btn primary" data-i18n="saveApply">💾 Guardar y aplicar cambios</button>
         </div>
       </div>
     </div>
@@ -1200,11 +1315,266 @@
 
   <div id="toast" class="toast"></div>
 
+  <!-- Guía rápida interactiva paso a paso -->
+  <div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="guide-win">
+      <div class="guide-progress"><div id="guideProgressFill" class="guide-progress-fill"></div></div>
+      <div class="guide-body">
+        <span id="guideStepBadge" class="guide-badge">Paso 1 de 5</span>
+        <h3 id="guideTitle">Bienvenido a Vision CAMs</h3>
+        <p id="guideDesc"></p>
+        <div id="guideTips" class="guide-tips"></div>
+      </div>
+      <div class="guide-foot">
+        <label class="guide-dontshow">
+          <input id="guideDontShow" type="checkbox" />
+          <span data-i18n="guideDontShow">No volver a mostrar al iniciar</span>
+        </label>
+        <div class="guide-nav">
+          <button id="btnGuideSkip" class="btn" data-i18n="skip">Omitir</button>
+          <button id="btnGuidePrev" class="btn" data-i18n="prev">Anterior</button>
+          <button id="btnGuideNext" class="btn primary">Siguiente</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="./video-stream.js"></script>
   <script type="module">
     const STORAGE_NAMES = 'camaras_casa_nombres_v1';
     const STORAGE_VOLS  = 'camaras_casa_volumen_v1';
     const STORAGE_THEME = 'camaras_casa_tema_v1';
+    const STORAGE_GUIDE_HIDDEN = 'vision_cams_guia_oculta_v1';
+    const STORAGE_LANG = 'vision_cams_lang_v1';
+
+    const I18N = {
+      es: {
+        appTitle: 'Vision CAMs',
+        reload: 'Recargar',
+        recordings: 'Grabaciones',
+        fullscreen: 'Pantalla completa',
+        guide: 'Guía',
+        settings: 'Ajustes',
+        close: 'Cerrar',
+        refresh: 'Actualizar',
+        backAll: '← Ver todas las cámaras',
+        grid2x2: 'Grilla 2×2',
+        gridAuto: 'Automático',
+        appearance: 'Apariencia',
+        themeToLight: '☀️ Cambiar a Modo Claro',
+        themeToDark: '🌙 Cambiar a Modo Oscuro',
+        camNames: 'Nombres de las cámaras',
+        saveNames: 'Guardar nombres',
+        mobileAccess: 'Ver desde el celular o tablet',
+        mobileAccessHint: 'Si estás conectado al mismo Wi-Fi de casa, podés abrir las cámaras desde cualquier celular ingresando a:',
+        nasRecording: 'Grabación en NAS',
+        openNasCfg: '⚙️ Configurar grabación en el NAS',
+        help: 'Ayuda',
+        openGuide: '❓ Ver guía rápida paso a paso',
+        techMode: 'Modo técnico (avanzado)',
+        techPanel: 'Panel go2rtc',
+        techAdd: 'Agregar cámara',
+        techCfg: 'Archivo config',
+        techLog: 'Ver registros',
+        recModalTitle: '📼 Grabaciones NAS',
+        tabVideos: '🎬 Ver videos',
+        tabConfig: '⚙️ Configurar grabación',
+        cleanupNow: '🧹 Limpiar antiguos ahora',
+        saveApply: '💾 Guardar y aplicar cambios',
+        guideDontShow: 'No volver a mostrar al iniciar',
+        skip: 'Omitir',
+        prev: 'Anterior',
+        next: 'Siguiente',
+        doneGuide: '¡Entendido, empezar!',
+        stepOf: (a, b) => `Paso ${a} de ${b}`,
+        talk: 'Hablar',
+        talking: 'Hablando...',
+        move: 'Mover',
+        snap: 'Foto',
+        expand: 'Agrandar',
+        viewAll: 'Ver todas',
+        live: 'En vivo',
+        connecting: 'Conectando...',
+        camsReady: n => `${n} ${n === 1 ? 'cámara lista' : 'cámaras listas'}`,
+        guideSteps: [
+          {
+            title: 'Bienvenido a Vision CAMs',
+            desc: 'Acá ves todas las cámaras de casa en vivo, rápido y sin apps pesadas. Diseñada para usar en tu monitor dedicado o desde el celular en casa.',
+            tips: [
+              { ico: '🖥️', txt: 'Tocá <strong>Pantalla completa</strong> arriba para usar un monitor dedicado (la barra superior se oculta sola y aparece al subir el mouse).' },
+              { ico: '🔍', txt: 'Hacé <strong>doble clic</strong> sobre cualquier cámara (o tocá <strong>Agrandar</strong>) para verla al 100% al instante sin cortar el video.' },
+              { ico: '⊞', txt: 'Usá <strong>Grilla 2×2</strong> arriba para cambiar el acomodo de las cámaras.' }
+            ]
+          },
+          {
+            title: 'Audio al 200%, Hablar y Foto',
+            desc: 'Al pasar el mouse por la parte de abajo de cualquier cámara aparecen sus controles rápidos:',
+            tips: [
+              { ico: '🔊', txt: '<strong>Volumen hasta 200%:</strong> tocá el parlante para escuchar y subí la barra si la cámara se oye bajito (guarda el volumen de cada una).' },
+              { ico: '🎙️', txt: '<strong>Hablar:</strong> tocá el micrófono para hablar por el parlante de la cámara en vivo (se pone rojo mientras hablás; tocá de nuevo para cortar).' },
+              { ico: '📸', txt: '<strong>Foto:</strong> guarda una captura instantánea en PNG con nombre, fecha y hora.' }
+            ]
+          },
+          {
+            title: 'Mover la cámara (PTZ) y Zoom',
+            desc: 'Podés girar tus cámaras Xiaomi directo desde esta pantalla sin abrir el celular:',
+            tips: [
+              { ico: '🕹️', txt: 'Tocá <strong>Mover</strong> para abrir las flechas (<strong>▲ ▼ ◀ ▶</strong>) junto a los switches de <strong>Visión nocturna</strong> y <strong>Seguir personas</strong>.' },
+              { ico: '🔎', txt: 'Usá los botones <strong>− / 1× / +</strong> para hacer zoom digital hasta 3× y arrastrá con el mouse para encuadrar.' }
+            ]
+          },
+          {
+            title: 'Ver Grabaciones en el NAS',
+            desc: 'Todo se graba automáticamente en tu NAS en segundo plano, sin gastar tarjetas microSD:',
+            tips: [
+              { ico: '📼', txt: 'Tocá <strong>Grabaciones</strong> arriba para elegir cámara y fecha, ver los clips etiquetados (<em>Personas</em>, <em>Sonido</em>, etc.) y reproducirlos al instante.' },
+              { ico: '⬇️', txt: 'Podés <strong>Descargar MP4</strong> de cualquier clip o borrarlo individualmente.' }
+            ]
+          },
+          {
+            title: 'Personalización y Modo Emergencia',
+            desc: 'En <strong>Grabaciones → ⚙️ Configurar grabación</strong> tenés control total sin tocar archivos:',
+            tips: [
+              { ico: '🧠', txt: 'Elegí entre <strong>Modo Inteligente</strong> (IA de la cámara + pre-grabación para no perder segundos) o <strong>Continuo 24/7</strong>, además de límites de GB, meses y subcarpetas.' },
+              { ico: '🛡️', txt: 'El <strong>Modo Emergencia</strong> activa la webcam y micrófono de la laptop automáticamente si hay un corte total de luz (sin cámaras ni NAS).' },
+              { ico: '❓', txt: 'Podés volver a abrir esta guía cuando quieras desde el botón <strong>Guía</strong> arriba o en <strong>Ajustes</strong>.' }
+            ]
+          }
+        ]
+      },
+      en: {
+        appTitle: 'Vision CAMs',
+        reload: 'Reload',
+        recordings: 'Recordings',
+        fullscreen: 'Fullscreen',
+        guide: 'Guide',
+        settings: 'Settings',
+        close: 'Close',
+        refresh: 'Refresh',
+        backAll: '← View all cameras',
+        grid2x2: '2×2 Grid',
+        gridAuto: 'Auto Grid',
+        appearance: 'Appearance',
+        themeToLight: '☀️ Switch to Light Mode',
+        themeToDark: '🌙 Switch to Dark Mode',
+        camNames: 'Camera names',
+        saveNames: 'Save names',
+        mobileAccess: 'View from phone or tablet',
+        mobileAccessHint: 'When connected to your home Wi-Fi, open the cameras from any phone at:',
+        nasRecording: 'NAS Recording',
+        openNasCfg: '⚙️ Configure NAS recording',
+        help: 'Help',
+        openGuide: '❓ Open step-by-step guide',
+        techMode: 'Technical mode (advanced)',
+        techPanel: 'go2rtc Panel',
+        techAdd: 'Add camera',
+        techCfg: 'Config file',
+        techLog: 'View logs',
+        recModalTitle: '📼 NAS Recordings',
+        tabVideos: '🎬 Watch videos',
+        tabConfig: '⚙️ Recording settings',
+        cleanupNow: '🧹 Clean up old clips',
+        saveApply: '💾 Save & apply changes',
+        guideDontShow: "Don't show again on startup",
+        skip: 'Skip',
+        prev: 'Back',
+        next: 'Next',
+        doneGuide: 'Got it, start!',
+        stepOf: (a, b) => `Step ${a} of ${b}`,
+        talk: 'Talk',
+        talking: 'Talking...',
+        move: 'Move',
+        snap: 'Snap',
+        expand: 'Expand',
+        viewAll: 'View all',
+        live: 'Live',
+        connecting: 'Connecting...',
+        camsReady: n => `${n} ${n === 1 ? 'camera ready' : 'cameras ready'}`,
+        guideSteps: [
+          {
+            title: 'Welcome to Vision CAMs',
+            desc: 'Watch all your home cameras live, fast, and without heavy emulators. Built for a dedicated monitor or any phone on your Wi-Fi.',
+            tips: [
+              { ico: '🖥️', txt: 'Click <strong>Fullscreen</strong> at the top for a dedicated monitor (the header auto-hides and reappears when you move the mouse to the top).' },
+              { ico: '🔍', txt: '<strong>Double-click</strong> any camera (or click <strong>Expand</strong>) to view it full-size instantly without interrupting the stream.' },
+              { ico: '⊞', txt: 'Use <strong>2×2 Grid</strong> to switch layouts anytime.' }
+            ]
+          },
+          {
+            title: '200% Audio Boost, Talk & Snapshot',
+            desc: 'Hover over the bottom of any camera card to access quick controls:',
+            tips: [
+              { ico: '🔊', txt: '<strong>Volume up to 200%:</strong> click the speaker to unmute and boost quiet cameras (volume is saved per camera).' },
+              { ico: '🎙️', txt: '<strong>Talk:</strong> click the microphone to speak through the camera speaker live (turns red while active; click again to stop).' },
+              { ico: '📸', txt: '<strong>Snap:</strong> saves an instant PNG screenshot with camera name and timestamp.' }
+            ]
+          },
+          {
+            title: 'Move Camera (PTZ) & Digital Zoom',
+            desc: 'Pan and tilt your Xiaomi cameras directly from the browser:',
+            tips: [
+              { ico: '🕹️', txt: 'Click <strong>Move</strong> to open the directional pad (<strong>▲ ▼ ◀ ▶</strong>) plus <strong>Night Vision</strong> and <strong>Tracking</strong> toggles.' },
+              { ico: '🔎', txt: 'Use <strong>− / 1× / +</strong> to zoom digitally up to 3× and drag to pan.' }
+            ]
+          },
+          {
+            title: 'Watch NAS Recordings',
+            desc: 'Clips are recorded automatically to your NAS in the background with zero microSD cards needed:',
+            tips: [
+              { ico: '📼', txt: 'Click <strong>Recordings</strong> at the top to pick a camera and date, see tagged AI events (<em>Personas</em>, <em>Sonido</em>, etc.), and play instantly.' },
+              { ico: '⬇️', txt: 'Download any MP4 clip or delete individual recordings.' }
+            ]
+          },
+          {
+            title: 'Full Customization & Emergency Mode',
+            desc: 'Inside <strong>Recordings → ⚙️ Recording settings</strong> you can tune everything without editing files:',
+            tips: [
+              { ico: '🧠', txt: 'Switch between <strong>Smart AI Mode</strong> (camera AI + pre-event buffer) and <strong>24/7 Continuous</strong>, plus GB limits, retention months, and folder hierarchy.' },
+              { ico: '🛡️', txt: '<strong>Emergency Mode</strong> automatically records laptop webcam + mic on a total blackout (all cameras and NAS offline).' },
+              { ico: '❓', txt: 'Reopen this guide anytime via the <strong>Guide</strong> button at the top or inside <strong>Settings</strong>.' }
+            ]
+          }
+        ]
+      }
+    };
+
+    let currentLang = localStorage.getItem(STORAGE_LANG) || 'es';
+    function t(key) { return (I18N[currentLang] || I18N.es)[key] ?? key; }
+
+    function applyLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'es';
+      localStorage.setItem(STORAGE_LANG, currentLang);
+      document.documentElement.lang = currentLang;
+      const btnLang = document.getElementById('btnLang');
+      if (btnLang) btnLang.textContent = currentLang.toUpperCase();
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const val = t(el.dataset.i18n);
+        if (typeof val === 'string') el.textContent = val;
+      });
+      const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+      btnTheme.textContent = theme === 'dark' ? t('themeToLight') : t('themeToDark');
+      lblLayout.textContent = force2x2 ? t('gridAuto') : t('grid2x2');
+      if (streamIds.length > 0 && !globalStatus.classList.contains('offline')) {
+        globalStatusText.textContent = t('camsReady')(streamIds.length);
+      }
+      document.querySelectorAll('.cam-card').forEach(card => {
+        const talkLbl = card.querySelector('.talk-lbl');
+        if (talkLbl) talkLbl.textContent = card.classList.contains('talking') ? t('talking') : t('talk');
+        const moveLbl = card.querySelector('.btn-ptz-toggle span');
+        if (moveLbl) moveLbl.textContent = t('move');
+        const snapLbl = card.querySelector('.btn-snap span');
+        if (snapLbl) snapLbl.textContent = t('snap');
+        const expLbl = card.querySelector('.expand-lbl');
+        if (expLbl) expLbl.textContent = card.classList.contains('focused') ? t('viewAll') : t('expand');
+        const stTxt = card.querySelector('.cam-state-txt');
+        if (stTxt && card.querySelector('.cam-state.live')) stTxt.textContent = t('live');
+      });
+      if (guideModal && guideModal.classList.contains('open')) renderGuideStep();
+    }
+    document.getElementById('btnLang').addEventListener('click', () => {
+      applyLanguage(currentLang === 'es' ? 'en' : 'es');
+    });
 
     const grid = document.getElementById('grid');
     const globalStatus = document.getElementById('globalStatus');
@@ -1717,12 +2087,129 @@
     document.getElementById('btnExitFocus').addEventListener('click', () => setFocus(null));
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        if (recModal.classList.contains('open')) closeRecModal();
+        if (guideModal.classList.contains('open')) closeGuideModal();
+        else if (recModal.classList.contains('open')) closeRecModal();
         else if (techModal.classList.contains('open')) closeTechModal();
         else if (drawer.classList.contains('open')) closeDrawer();
         else if (focusedId) setFocus(null);
       }
     });
+
+    // Guía rápida interactiva paso a paso
+    const GUIDE_STEPS = [
+      {
+        title: 'Bienvenido a Vision CAMs',
+        desc: 'Acá ves todas las cámaras de casa en vivo, rápido y sin apps pesadas. Diseñada para usar en tu monitor dedicado o desde el celular en casa.',
+        tips: [
+          { ico: '🖥️', txt: 'Tocá <strong>Pantalla completa</strong> arriba para usar un monitor dedicado (la barra superior se oculta sola y aparece al subir el mouse).' },
+          { ico: '🔍', txt: 'Hacé <strong>doble clic</strong> sobre cualquier cámara (o tocá <strong>Agrandar</strong>) para verla al 100% al instante sin cortar el video.' },
+          { ico: '⊞', txt: 'Usá <strong>Grilla 2×2</strong> arriba para cambiar el acomodo de las cámaras.' }
+        ]
+      },
+      {
+        title: 'Audio al 200%, Hablar y Foto',
+        desc: 'Al pasar el mouse por la parte de abajo de cualquier cámara aparecen sus controles rápidos:',
+        tips: [
+          { ico: '🔊', txt: '<strong>Volumen hasta 200%:</strong> tocá el parlante para escuchar y subí la barra si la cámara se oye bajito (guarda el volumen de cada una).' },
+          { ico: '🎙️', txt: '<strong>Hablar:</strong> tocá el micrófono para hablar por el parlante de la cámara en vivo (se pone rojo mientras hablás; tocá de nuevo para cortar).' },
+          { ico: '📸', txt: '<strong>Foto:</strong> guarda una captura instantánea en PNG con nombre, fecha y hora.' }
+        ]
+      },
+      {
+        title: 'Mover la cámara (PTZ) y Zoom',
+        desc: 'Podés girar tus cámaras Xiaomi directo desde esta pantalla sin abrir el celular:',
+        tips: [
+          { ico: '🕹️', txt: 'Tocá <strong>Mover</strong> para abrir las flechas (<strong>▲ ▼ ◀ ▶</strong>) junto a los switches de <strong>Visión nocturna</strong> y <strong>Seguir personas</strong>.' },
+          { ico: '🔎', txt: 'Usá los botones <strong>− / 1× / +</strong> para hacer zoom digital hasta 3× y arrastrá con el mouse para encuadrar.' }
+        ]
+      },
+      {
+        title: 'Ver Grabaciones en el NAS',
+        desc: 'Todo se graba automáticamente en tu NAS en segundo plano, sin gastar tarjetas microSD:',
+        tips: [
+          { ico: '📼', txt: 'Tocá <strong>Grabaciones</strong> arriba para elegir cámara y fecha, ver los clips etiquetados (<em>Personas</em>, <em>Sonido</em>, etc.) y reproducirlos al instante.' },
+          { ico: '⬇️', txt: 'Podés <strong>Descargar MP4</strong> de cualquier clip o borrarlo individualmente.' }
+        ]
+      },
+      {
+        title: 'Personalización y Modo Emergencia',
+        desc: 'En <strong>Grabaciones → ⚙️ Configurar grabación</strong> tenés control total sin tocar archivos:',
+        tips: [
+          { ico: '🧠', txt: 'Elegí entre <strong>Modo Inteligente</strong> (IA de la cámara + pre-grabación para no perder segundos) o <strong>Continuo 24/7</strong>, además de límites de GB, meses y subcarpetas.' },
+          { ico: '🛡️', txt: 'El <strong>Modo Emergencia</strong> activa la webcam y micrófono de la laptop automáticamente si hay un corte total de luz (sin cámaras ni NAS).' },
+          { ico: '❓', txt: 'Podés volver a abrir esta guía cuando quieras desde el botón <strong>Guía</strong> arriba o en <strong>Ajustes</strong>.' }
+        ]
+      }
+    ];
+
+    const guideModal = document.getElementById('guideModal');
+    const guideStepBadge = document.getElementById('guideStepBadge');
+    const guideTitle = document.getElementById('guideTitle');
+    const guideDesc = document.getElementById('guideDesc');
+    const guideTips = document.getElementById('guideTips');
+    const guideProgressFill = document.getElementById('guideProgressFill');
+    const guideDontShow = document.getElementById('guideDontShow');
+    const btnGuidePrev = document.getElementById('btnGuidePrev');
+    const btnGuideNext = document.getElementById('btnGuideNext');
+    let guideIdx = 0;
+
+    function renderGuideStep() {
+      const steps = t('guideSteps');
+      const step = steps[guideIdx];
+      const total = steps.length;
+      guideStepBadge.textContent = t('stepOf')(guideIdx + 1, total);
+      guideTitle.textContent = step.title;
+      guideDesc.innerHTML = step.desc;
+      guideTips.innerHTML = step.tips.map(tip => `
+        <div class="guide-tip">
+          <span class="guide-tip-ico">${tip.ico}</span>
+          <span>${tip.txt}</span>
+        </div>
+      `).join('');
+      guideProgressFill.style.width = `${((guideIdx + 1) / total) * 100}%`;
+      btnGuidePrev.style.display = guideIdx === 0 ? 'none' : 'inline-flex';
+      btnGuideNext.textContent = guideIdx === total - 1 ? t('doneGuide') : t('next');
+    }
+
+    function openGuideModal(resetStep = true) {
+      if (resetStep) guideIdx = 0;
+      guideDontShow.checked = localStorage.getItem(STORAGE_GUIDE_HIDDEN) === '1';
+      renderGuideStep();
+      guideModal.classList.add('open');
+    }
+
+    function closeGuideModal(markHiddenIfChecked = true) {
+      if (markHiddenIfChecked) {
+        if (guideDontShow.checked) localStorage.setItem(STORAGE_GUIDE_HIDDEN, '1');
+        else localStorage.removeItem(STORAGE_GUIDE_HIDDEN);
+      }
+      guideModal.classList.remove('open');
+    }
+
+    btnGuidePrev.addEventListener('click', () => {
+      if (guideIdx > 0) { guideIdx--; renderGuideStep(); }
+    });
+    btnGuideNext.addEventListener('click', () => {
+      if (guideIdx < GUIDE_STEPS.length - 1) {
+        guideIdx++;
+        renderGuideStep();
+      } else {
+        localStorage.setItem(STORAGE_GUIDE_HIDDEN, '1');
+        closeGuideModal(false);
+      }
+    });
+    document.getElementById('btnGuideSkip').addEventListener('click', () => closeGuideModal(true));
+    guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuideModal(true); });
+    document.getElementById('btnGuide').addEventListener('click', () => openGuideModal(true));
+    document.getElementById('btnOpenGuideFromDrawer').addEventListener('click', () => {
+      closeDrawer();
+      openGuideModal(true);
+    });
+
+    if (localStorage.getItem(STORAGE_GUIDE_HIDDEN) !== '1') {
+      setTimeout(() => openGuideModal(true), 450);
+    }
+    applyLanguage(currentLang);
 
     // Tomar foto directa del elemento <video>
     function takeSnapshot(id, videoEl) {
@@ -2314,6 +2801,7 @@
         grid.innerHTML = '';
         applyGridClass();
         streamIds.forEach(id => grid.appendChild(createCameraCard(id)));
+        applyLanguage(currentLang);
       } catch (err) {
         globalStatus.classList.add('offline');
         globalStatusText.textContent = 'Sin conexión con el servidor';

@@ -1,6 +1,8 @@
 # Vision_CAMs
 
-Sistema **NVR liviano, modular y amigable** para cámaras de seguridad **Xiaomi** en Windows, pensado para usar una PC o laptop como servidor silencioso 24/7 con grabación en **NAS** (sin microSD ni suscripciones en la nube) y una interfaz web en español lo suficientemente simple para que la use toda la familia.
+> **Idioma / Language:** **Español** · [English](README.en.md)
+
+Sistema **NVR liviano, modular y amigable** para cámaras de seguridad **Xiaomi** en Windows, pensado para usar una PC o laptop como servidor silencioso 24/7 con grabación en **NAS** (sin microSD ni suscripciones en la nube) y una interfaz web bilingüe (ES/EN) lo suficientemente simple para que la use toda la familia.
 
 ---
 
