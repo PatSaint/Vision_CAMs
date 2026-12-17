@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cámaras de Casa</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131926;
+      --surface-2: #1c2436;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --live: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --radius: 16px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --muted: #475569;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Barra superior amigable */
+    .header {
+      height: 62px;
+      padding: 0 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 30;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    body.cinema .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    body.cinema .header:hover,
+    body.cinema.show-header .header {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+    .brand-text h1 {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--live);
+    }
+    .status-pill.offline { color: var(--danger); }
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 0 currentColor;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+      70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(148, 163, 184, 0.22); }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn.primary:hover { background: var(--accent-hover); }
+    .btn.active {
+      border-color: var(--accent);
+      color: #60a5fa;
+    }
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* Barra flotante cuando una cámara está agrandada */
+    .focus-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    body.has-focus .focus-bar { display: flex; }
+    .focus-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Grilla de cámaras */
+    .stage {
+      flex: 1;
+      padding: 14px;
+      overflow: hidden;
+      display: flex;
+    }
+    body.cinema .stage { padding: 6px; }
+
+    #grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 14px;
+    }
+    body.cinema #grid { gap: 6px; }
+
+    #grid.count-1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+    #grid.count-2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+    #grid.count-3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    #grid.count-3 .cam-card:nth-child(3) { grid-column: 1 / span 2; }
+    #grid.count-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    #grid.layout-2x2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    #grid.layout-2x2 .cam-card:nth-child(3) { grid-column: auto; }
+
+    body.has-focus #grid {
+      grid-template-columns: 1fr !important;
+      grid-template-rows: 1fr !important;
+    }
+    body.has-focus .cam-card:not(.focused) { display: none; }
+    body.has-focus .cam-card.focused { grid-column: 1 !important; }
+
+    /* Tarjeta de cámara */
+    .cam-card {
+      position: relative;
+      background: #000;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    body.cinema .cam-card { border-radius: 8px; }
+    .cam-card.zoomed { cursor: grab; }
+    .cam-card.zoomed.dragging { cursor: grabbing; }
+
+    .video-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      transition: transform 0.12s ease-out;
+    }
+    .cam-card.dragging .video-wrap { transition: none; }
+
+    .cam-card video-stream {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .cam-card video-stream video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      display: block;
+    }
+    .cam-card video-stream .info { display: none !important; }
+
+    /* Overlay superior de cada cámara */
+    .cam-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .cam-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(11, 15, 23, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .cam-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(11, 15, 23, 0.72);
+      backdrop-filter: blur(8px);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--warn);
+    }
+    .cam-state.live { color: #4ade80; }
+    .cam-state.error { color: #f87171; }
+    .cam-state-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Controles inferiores amigables por cámara */
+    .cam-controls {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: calc(100% - 20px);
+      padding: 7px 10px;
+      border-radius: 14px;
+      background: rgba(11, 15, 23, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 12;
+    }
+    .cam-card:hover .cam-controls,
+    .cam-card.focused .cam-controls,
+    .cam-card.talking .cam-controls {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 0;
+      background: rgba(255, 255, 255, 0.11);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .ctrl-btn.on { background: var(--accent); }
+    .ctrl-btn.talking {
+      background: var(--danger);
+      animation: micPulse 1.4s infinite;
+    }
+    .ctrl-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* Control de volumen hasta 200% */
+    .vol-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px 0 4px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .vol-group .ctrl-btn {
+      background: transparent;
+      padding: 0 6px;
+      height: 28px;
+    }
+    .vol-group .ctrl-btn:hover { background: rgba(255, 255, 255, 0.15); }
+    .vol-slider {
+      width: 78px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+    .vol-slider.boosted { accent-color: #22c55e; }
+    .vol-pct {
+      min-width: 36px;
+      text-align: right;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+    .vol-pct.boosted { color: #4ade80; }
+
+    /* Control de zoom digital */
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 32px;
+      padding: 0 4px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .zoom-group .ctrl-btn {
+      background: transparent;
+      padding: 0 7px;
+      height: 26px;
+      font-size: 13px;
+    }
+    .zoom-group .ctrl-btn:hover { background: rgba(255, 255, 255, 0.15); }
+    .zoom-lbl {
+      min-width: 30px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    /* Pad flotante para mover la cámara (PTZ) + opciones rápidas Xiaomi */
+    .ptz-pad {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%) scale(0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(11, 15, 23, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 15;
+    }
+    .cam-card.ptz-open .ptz-pad {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(-50%) scale(1);
+    }
+    .ptz-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 38px);
+      grid-template-rows: repeat(3, 38px);
+      gap: 4px;
+      place-items: center;
+    }
+    .ptz-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+    .ptz-btn:hover { background: var(--accent); border-color: transparent; }
+    .ptz-btn:active { transform: scale(0.92); }
+    .ptz-center {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .ptz-extras {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+    .ptz-extras .ctrl-btn {
+      width: 100%;
+      justify-content: center;
+      font-size: 11px;
+      height: 28px;
+    }
+
+    /* Panel lateral de Ajustes */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(380px, 92vw);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -10px 0 40px rgba(0, 0, 0, 0.4);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-head h2 { font-size: 17px; font-weight: 700; }
+    .drawer-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .field-row label { font-size: 12px; color: var(--muted); }
+    .field-row input {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .field-row input:focus { border-color: var(--accent); }
+
+    .info-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .info-box code {
+      display: block;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      user-select: all;
+    }
+
+    .tech-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Ventana flotante para herramientas técnicas */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 80;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-win {
+      width: min(1050px, 94vw);
+      height: min(760px, 88vh);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h3 { font-size: 15px; font-weight: 700; }
+    .modal-actions { display: flex; align-items: center; gap: 8px; }
+    .modal-frame {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      background: #fff;
+    }
+
+    /* Modal de Grabaciones NAS */
+    .rec-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      min-height: 0;
+      background: var(--bg);
+    }
+    .rec-sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .rec-usage {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .rec-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .rec-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #3b82f6);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .rec-select {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .rec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .rec-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      text-align: left;
+    }
+    .rec-item:hover { border-color: var(--accent); }
+    .rec-item.active { background: var(--accent); color: #fff; border-color: transparent; }
+    .rec-item small { opacity: 0.75; font-size: 11px; }
+    .rec-player-pane {
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 10px;
+      min-height: 0;
+    }
+    .rec-player-pane video {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      background: #000;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .rec-player-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .rec-tabs {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .rec-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .rec-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .rec-cfg-pane {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      background: var(--bg);
+    }
+    .rec-cfg-pane.active { display: block; }
+    .rec-body.hidden { display: none; }
+    .rec-cfg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .rec-cfg-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .rec-cfg-card.full { grid-column: 1 / span 2; }
+    .rec-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      font-size: 13px;
+    }
+    .rec-toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .rec-cfg-footer {
+      max-width: 820px;
+      margin: 16px auto 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    @media (max-width: 760px) {
+      .rec-body { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; }
+      .rec-sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
+      .rec-cfg-grid { grid-template-columns: 1fr; }
+      .rec-cfg-card.full { grid-column: auto; }
+    }
+
+    .empty {
+      margin: auto;
+      text-align: center;
+      max-width: 420px;
+      padding: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .empty h2 { font-size: 19px; }
+    .empty p { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: #16a34a;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .toast.warn { background: #d97706; }
+    .toast.error { background: #dc2626; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 760px) {
+      .header { padding: 0 12px; height: 58px; }
+      .btn span.lbl { display: none; }
+      .btn { padding: 0 10px; }
+      #grid.count-2, #grid.count-3, #grid.count-4, #grid.layout-2x2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+      }
+      #grid.count-3 .cam-card:nth-child(3) { grid-column: auto; }
+      .stage { overflow-y: auto; }
+      .cam-card { min-height: 260px; }
+      .cam-controls { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .vol-slider { width: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Cámaras de Casa</h1>
+          <div class="brand-sub">
+            <span id="globalStatus" class="status-pill">
+              <span class="pulse"></span>
+              <span id="globalStatusText">Conectando...</span>
+            </span>
+            <span>·</span>
+            <span id="clock">--:--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btnLayout" class="btn" title="Cambiar diseño de grilla">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span class="lbl" id="lblLayout">Grilla 2×2</span>
+        </button>
+
+        <button id="btnReloadAll" class="btn" title="Reconectar todas las cámaras">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+          <span class="lbl">Recargar</span>
+        </button>
+
+        <button id="btnRecordings" class="btn" title="Ver videos grabados en el NAS">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><line x1="8" y1="14" x2="16" y2="14"/>
+          </svg>
+          <span class="lbl">Grabaciones</span>
+        </button>
+
+        <button id="btnFullscreen" class="btn primary" title="Ver en pantalla completa (tercer monitor)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+          <span class="lbl">Pantalla completa</span>
+        </button>
+
+        <button id="btnSettings" class="btn" title="Ajustes y opciones">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span class="lbl">Ajustes</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="focus-bar">
+      <div class="focus-title">
+        <span id="focusTitleText">Cámara</span>
+      </div>
+      <button id="btnExitFocus" class="btn primary">← Ver todas las cámaras</button>
+    </div>
+
+    <main class="stage">
+      <div id="grid"></div>
+    </main>
+  </div>
+
+  <!-- Panel lateral de Ajustes -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="drawer" class="drawer" aria-label="Ajustes">
+    <div class="drawer-head">
+      <h2>Ajustes</h2>
+      <button id="btnCloseDrawer" class="btn">Cerrar</button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <div class="section-title">Apariencia</div>
+        <button id="btnTheme" class="btn" style="width:100%; justify-content:center;">
+          Cambiar a Modo Claro
+        </button>
+      </div>
+
+      <div>
+        <div class="section-title">Nombres de las cámaras</div>
+        <div id="namesForm"></div>
+        <button id="btnSaveNames" class="btn primary" style="width:100%; justify-content:center; margin-top:6px;">
+          Guardar nombres
+        </button>
+      </div>
+
+      <div>
+        <div class="section-title">Ver desde el celular o tablet</div>
+        <div class="info-box">
+          Si estás conectado al mismo Wi-Fi de casa, podés abrir las cámaras desde cualquier celular ingresando a:
+          <code id="lanHint">http://&lt;IP-DE-TU-PC&gt;:1984/</code>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Grabación en NAS</div>
+        <button id="btnOpenRecCfgFromDrawer" class="btn primary" style="width:100%; justify-content:center;">
+          ⚙️ Configurar grabación en el NAS
+        </button>
+      </div>
+
+      <div>
+        <div class="section-title">Modo técnico (avanzado)</div>
+        <div class="tech-links">
+          <button class="btn tech-open" data-url="admin.html" data-title="Panel go2rtc">Panel go2rtc</button>
+          <button class="btn tech-open" data-url="add.html" data-title="Agregar cámara">Agregar cámara</button>
+          <button class="btn tech-open" data-url="config.html" data-title="Archivo config">Archivo config</button>
+          <button class="btn tech-open" data-url="log.html" data-title="Ver registros">Ver registros</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Ventana flotante para herramientas técnicas -->
+  <div id="techModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="techModalTitle">
+    <div class="modal-win">
+      <div class="modal-head">
+        <h3 id="techModalTitle">Herramienta técnica</h3>
+        <div class="modal-actions">
+          <a id="techModalNewTab" class="btn" href="#" target="_blank" rel="noopener">↗ Abrir en otra pestaña</a>
+          <button id="btnCloseTechModal" class="btn primary">Cerrar</button>
+        </div>
+      </div>
+      <iframe id="techModalFrame" class="modal-frame" src="about:blank"></iframe>
+    </div>
+  </div>
+
+  <!-- Ventana flotante de Grabaciones en el NAS -->
+  <div id="recModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+    <div class="modal-win">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <h3 id="recModalTitle">📼 Grabaciones NAS</h3>
+          <div class="rec-tabs">
+            <button id="tabRecVideos" class="rec-tab active">🎬 Ver videos</button>
+            <button id="tabRecConfig" class="rec-tab">⚙️ Configurar grabación</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btnReloadRec" class="btn">Actualizar</button>
+          <button id="btnCloseRecModal" class="btn primary">Cerrar</button>
+        </div>
+      </div>
+      <div id="recVideosPane" class="rec-body">
+        <div class="rec-sidebar">
+          <div class="rec-usage">
+            <div id="recUsageText">Conectando al grabador...</div>
+            <div class="rec-bar"><div id="recUsageFill" class="rec-bar-fill"></div></div>
+          </div>
+          <select id="recCamSelect" class="rec-select"></select>
+          <select id="recDaySelect" class="rec-select"></select>
+          <div id="recList" class="rec-list"></div>
+        </div>
+        <div class="rec-player-pane">
+          <video id="recVideo" controls playsinline></video>
+          <div class="rec-player-bar">
+            <span id="recCurrentLabel">Elegí una grabación de la lista izquierda para reproducirla</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="recDeleteBtn" class="btn" style="display:none;color:#f87171;">🗑 Borrar</button>
+              <a id="recDownloadLink" class="btn" href="#" download style="display:none;">⬇ Descargar MP4</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="recConfigPane" class="rec-cfg-pane">
+        <div class="rec-cfg-grid">
+          <div class="rec-cfg-card full">
+            <div class="section-title" style="margin:0;">Modo de grabación (IA nativa de la cámara vs Continuo)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="field-row" style="margin:0;">
+                <label for="cfgModo">Modo de grabación</label>
+                <select id="cfgModo" class="rec-select">
+                  <option value="inteligente" selected>🧠 Modo Inteligente (IA Xiaomi + Pre-grabación)</option>
+                  <option value="continuo">📹 Modo Continuo 24/7 (bloques fijos)</option>
+                </select>
+              </div>
+              <div id="smartTimesRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="field-row" style="margin:0;">
+                  <label for="cfgPreSeg">Pre-grabación (seg antes)</label>
+                  <select id="cfgPreSeg" class="rec-select">
+                    <option value="5">5 seg antes</option>
+                    <option value="10" selected>10 seg antes</option>
+                    <option value="15">15 seg antes</option>
+                    <option value="20">20 seg antes</option>
+                  </select>
+                </div>
+                <div class="field-row" style="margin:0;">
+                  <label for="cfgPostSeg">Duración tras evento</label>
+                  <select id="cfgPostSeg" class="rec-select">
+                    <option value="30">30 seg</option>
+                    <option value="60" selected>60 seg</option>
+                    <option value="120">2 min</option>
+                    <option value="300">5 min</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div id="smartEventsBox">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Qué eventos de la cámara disparan la grabación:</div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;">
+                <label class="rec-toggle-row"><span>👤 Personas</span><input type="checkbox" class="cfg-ev" value="PeopleMotion" checked /></label>
+                <label class="rec-toggle-row"><span>🏃 Movimiento</span><input type="checkbox" class="cfg-ev" value="ObjectMotion" checked /></label>
+                <label class="rec-toggle-row"><span>🐾 Mascotas</span><input type="checkbox" class="cfg-ev" value="Pet" checked /></label>
+                <label class="rec-toggle-row"><span>👶 Llanto</span><input type="checkbox" class="cfg-ev" value="BabyCry" checked /></label>
+                <label class="rec-toggle-row"><span>🔊 Sonido</span><input type="checkbox" class="cfg-ev" value="Sound" checked /></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="rec-cfg-card">
+            <div class="section-title" style="margin:0;">Automatización y sistema</div>
+            <label class="rec-toggle-row">
+              <span><strong>Grabación activa</strong> (grabar al NAS)</span>
+              <input id="cfgActivo" type="checkbox" checked />
+            </label>
+            <label class="rec-toggle-row">
+              <span><strong>🚀 Iniciar al prender la PC</strong> (en segundo plano)</span>
+              <input id="cfgAutostart" type="checkbox" checked />
+            </label>
+            <label class="rec-toggle-row">
+              <span><strong>🔒 Proteger cambios</strong> (solo desde esta PC)</span>
+              <input id="cfgSoloLocal" type="checkbox" checked />
+            </label>
+            <label class="rec-toggle-row">
+              <span><strong>Grabar audio</strong> en los videos MP4</span>
+              <input id="cfgAudio" type="checkbox" checked />
+            </label>
+          </div>
+
+          <div class="rec-cfg-card">
+            <div class="section-title" style="margin:0;">Límites de espacio y fechas</div>
+            <div class="field-row" style="margin:0;">
+              <label for="cfgMaxGb">Espacio máximo permitido en NAS (GB)</label>
+              <input id="cfgMaxGb" type="number" min="5" max="1400" value="100" />
+            </div>
+            <div class="field-row" style="margin:0;">
+              <label>Antigüedad máxima (hasta 12 meses)</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="cfgRetVal" type="number" min="1" max="365" value="12" />
+                <select id="cfgRetUnit" class="rec-select">
+                  <option value="dias">Días</option>
+                  <option value="semanas">Semanas</option>
+                  <option value="meses" selected>Meses</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row" style="margin:0;">
+              <label for="cfgBloqueMin">Duración de cada bloque de video</label>
+              <select id="cfgBloqueMin" class="rec-select">
+                <option value="5">5 minutos</option>
+                <option value="10">10 minutos</option>
+                <option value="15" selected>15 minutos (recomendado)</option>
+                <option value="30">30 minutos</option>
+                <option value="60">60 minutos</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="rec-cfg-card full">
+            <div class="section-title" style="margin:0;">Carpetas y organización (1 subcarpeta por cámara)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="field-row" style="margin:0;">
+                <label for="cfgDestino">Carpeta raíz en el NAS</label>
+                <input id="cfgDestino" type="text" value="Z:\Camaras_Seguridad" />
+              </div>
+              <div class="field-row" style="margin:0;">
+                <label for="cfgEstructura">Organización de subcarpetas</label>
+                <select id="cfgEstructura" class="rec-select">
+                  <option value="anio_mes_dia">Cámara / Año / Mes / Día</option>
+                  <option value="anio_semana_dia">Cámara / Año / Semana / Día</option>
+                  <option value="anio_mes">Cámara / Año / Mes</option>
+                  <option value="dia">Cámara / Día (YYYY-MM-DD)</option>
+                  <option value="plano">Cámara (sin subcarpetas)</option>
+                </select>
+              </div>
+            </div>
+            <label class="rec-toggle-row">
+              <span><strong>Usar nombre personalizado</strong> para la subcarpeta de cada cámara (ej. <code>Sala</code>)</span>
+              <input id="cfgUsarNombreCarpeta" type="checkbox" checked />
+            </label>
+            <div class="info-box" style="padding:8px 12px;">
+              Vista previa de ruta:
+              <code id="cfgPathPreview" style="margin-top:4px;">Z:\Camaras_Seguridad\Sala\2026\12\12\Sala-2026-12-12_113500.mp4</code>
+            </div>
+          </div>
+
+          <div class="rec-cfg-card full">
+            <div class="section-title" style="margin:0;">Cámaras (activar grabación y personalizar nombre)</div>
+            <div id="cfgCamList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="rec-cfg-card full">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div class="section-title" style="margin:0;">🛡️ Modo Emergencia (solo ante corte total: sin cámaras NI NAS)</div>
+              <span id="cfgEmergStatus" style="font-size:12px;font-weight:700;color:#4ade80;">● En espera</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <label class="rec-toggle-row">
+                <span><strong>Activar webcam de laptop</strong> ante corte total</span>
+                <input id="cfgEmergActiva" type="checkbox" checked />
+              </label>
+              <label class="rec-toggle-row">
+                <span><strong>Grabar audio</strong> (micrófono de laptop)</span>
+                <input id="cfgEmergAudio" type="checkbox" checked />
+              </label>
+            </div>
+            <div class="field-row" style="margin:0;">
+              <label for="cfgEmergDestino">Carpeta de respaldo local / OneDrive (donde guardar videos de emergencia)</label>
+              <input id="cfgEmergDestino" type="text" value="C:\proyectos\Seguridad_camaras\Respaldo_Emergencia" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="field-row" style="margin:0;">
+                <label for="cfgEmergMaxGb">Espacio máximo en disco local (GB, 1 a 20)</label>
+                <input id="cfgEmergMaxGb" type="number" min="1" max="20" value="2" />
+              </div>
+              <div class="field-row" style="margin:0;">
+                <label for="cfgEmergEspera">Esperar antes de disparar (segundos)</label>
+                <input id="cfgEmergEspera" type="number" min="10" max="180" value="30" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="rec-cfg-footer">
+          <button id="btnCleanupNow" class="btn">🧹 Limpiar antiguos ahora</button>
+          <button id="btnSaveFullRecCfg" class="btn primary">💾 Guardar y aplicar cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="./video-stream.js"></script>
+  <script type="module">
+    const STORAGE_NAMES = 'camaras_casa_nombres_v1';
+    const STORAGE_VOLS  = 'camaras_casa_volumen_v1';
+    const STORAGE_THEME = 'camaras_casa_tema_v1';
+
+    const grid = document.getElementById('grid');
+    const globalStatus = document.getElementById('globalStatus');
+    const globalStatusText = document.getElementById('globalStatusText');
+    const clockEl = document.getElementById('clock');
+    const toastEl = document.getElementById('toast');
+    const drawer = document.getElementById('drawer');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const namesForm = document.getElementById('namesForm');
+    const btnTheme = document.getElementById('btnTheme');
+    const btnLayout = document.getElementById('btnLayout');
+    const lblLayout = document.getElementById('lblLayout');
+    const focusTitleText = document.getElementById('focusTitleText');
+
+    let streamIds = [];
+    let streamModels = {};
+    let force2x2 = false;
+    let focusedId = null;
+    const activeTalkSessions = new Map();
+
+    // Mapeo MIoT por modelo (verificado en miot-spec.org)
+    function getMiotProfile(id) {
+      const model = (streamModels[id] || '').toLowerCase();
+      if (model.includes('046c04') || id.toLowerCase().includes('c200')) {
+        // Xiaomi C200 (chuangmi.camera.046c04): 2.3 Night (0=Sí, 1=No, 2=Auto), 2.8 Motion Tracking
+        return {
+          trackPiid: 8,
+          nightLabels: { 0: 'Sí', 1: 'No', 2: 'Auto' },
+          nextNight: v => (v === 2 ? 0 : v === 0 ? 1 : 2)
+        };
+      }
+      // Xiaomi C302 (xiaomi.camera.c302n): 2.3 Night (0=No, 1=Sí, 2=Auto), 2.9 Human Tracking
+      return {
+        trackPiid: 9,
+        nightLabels: { 0: 'No', 1: 'Sí', 2: 'Auto' },
+        nextNight: v => (v === 2 ? 1 : v === 1 ? 0 : 2)
+      };
+    }
+
+    // Reloj en vivo
+    function updateClock() {
+      const now = new Date();
+      clockEl.textContent = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
+
+    // Toast
+    let toastTimer;
+    function showToast(msg, type = 'ok') {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast' + (type === 'warn' ? ' warn' : type === 'error' ? ' error' : '');
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    // Tema claro / oscuro
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem(STORAGE_THEME, theme);
+      btnTheme.textContent = theme === 'dark' ? '☀️ Cambiar a Modo Claro' : '🌙 Cambiar a Modo Oscuro';
+    }
+    applyTheme(localStorage.getItem(STORAGE_THEME) || 'dark');
+    btnTheme.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    // Nombres y volúmenes guardados
+    function getSavedNames() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_NAMES) || '{}'); }
+      catch { return {}; }
+    }
+    function getSavedVols() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_VOLS) || '{}'); }
+      catch { return {}; }
+    }
+    function saveVol(id, pct) {
+      const map = getSavedVols();
+      map[id] = pct;
+      localStorage.setItem(STORAGE_VOLS, JSON.stringify(map));
+    }
+
+    function prettyName(id) {
+      const saved = getSavedNames();
+      if (saved[id] && saved[id].trim()) return saved[id].trim();
+      return id
+        .replace(/^C\d+_?/i, '')
+        .replace(/_/g, ' ')
+        .replace(/Piso(\d)/i, 'Piso $1')
+        .trim() || id;
+    }
+
+    function renderNamesForm() {
+      namesForm.innerHTML = streamIds.map(id => `
+        <div class="field-row">
+          <label for="name_${id}">ID técnico: ${id}</label>
+          <input id="name_${id}" data-cam-id="${id}" type="text" value="${prettyName(id)}" placeholder="Ej: Sala, Entrada..." />
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('btnSaveNames').addEventListener('click', async () => {
+      const map = getSavedNames();
+      namesForm.querySelectorAll('input[data-cam-id]').forEach(inp => {
+        map[inp.dataset.camId] = inp.value.trim();
+      });
+      localStorage.setItem(STORAGE_NAMES, JSON.stringify(map));
+      try {
+        await fetch(`${REC_API}/api/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nombres_camaras: map })
+        });
+      } catch {}
+      refreshVisibleCameraNames();
+      closeDrawer();
+      showToast('Nombres guardados y sincronizados');
+    });
+
+    function refreshVisibleCameraNames() {
+      document.querySelectorAll('.cam-card').forEach(card => {
+        const id = card.dataset.camId;
+        const label = card.querySelector('.cam-name-text');
+        if (label) label.textContent = prettyName(id);
+      });
+      if (focusedId) focusTitleText.textContent = prettyName(focusedId);
+    }
+
+    // Drawer
+    function openDrawer() {
+      renderNamesForm();
+      drawer.classList.add('open');
+      drawerBackdrop.classList.add('open');
+    }
+    function closeDrawer() {
+      drawer.classList.remove('open');
+      drawerBackdrop.classList.remove('open');
+    }
+    document.getElementById('btnSettings').addEventListener('click', openDrawer);
+    document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    // Grabaciones NAS (API local en puerto 1985)
+    const REC_API = `${location.protocol}//${location.hostname}:1985`;
+    const recModal = document.getElementById('recModal');
+    const recUsageText = document.getElementById('recUsageText');
+    const recUsageFill = document.getElementById('recUsageFill');
+    const recCamSelect = document.getElementById('recCamSelect');
+    const recDaySelect = document.getElementById('recDaySelect');
+    const recList = document.getElementById('recList');
+    const recVideo = document.getElementById('recVideo');
+    const recCurrentLabel = document.getElementById('recCurrentLabel');
+    const recDownloadLink = document.getElementById('recDownloadLink');
+    const recDeleteBtn = document.getElementById('recDeleteBtn');
+    const tabRecVideos = document.getElementById('tabRecVideos');
+    const tabRecConfig = document.getElementById('tabRecConfig');
+    const recVideosPane = document.getElementById('recVideosPane');
+    const recConfigPane = document.getElementById('recConfigPane');
+    const cfgActivo = document.getElementById('cfgActivo');
+    const cfgModo = document.getElementById('cfgModo');
+    const cfgPreSeg = document.getElementById('cfgPreSeg');
+    const cfgPostSeg = document.getElementById('cfgPostSeg');
+    const smartTimesRow = document.getElementById('smartTimesRow');
+    const smartEventsBox = document.getElementById('smartEventsBox');
+    const cfgAutostart = document.getElementById('cfgAutostart');
+    const cfgSoloLocal = document.getElementById('cfgSoloLocal');
+    const cfgAudio = document.getElementById('cfgAudio');
+    const cfgDestino = document.getElementById('cfgDestino');
+    const cfgEstructura = document.getElementById('cfgEstructura');
+    const cfgUsarNombreCarpeta = document.getElementById('cfgUsarNombreCarpeta');
+    const cfgPathPreview = document.getElementById('cfgPathPreview');
+    const cfgMaxGb = document.getElementById('cfgMaxGb');
+    const cfgRetVal = document.getElementById('cfgRetVal');
+    const cfgRetUnit = document.getElementById('cfgRetUnit');
+    const cfgBloqueMin = document.getElementById('cfgBloqueMin');
+    const cfgCamList = document.getElementById('cfgCamList');
+    const cfgEmergStatus = document.getElementById('cfgEmergStatus');
+    const cfgEmergActiva = document.getElementById('cfgEmergActiva');
+    const cfgEmergAudio = document.getElementById('cfgEmergAudio');
+    const cfgEmergDestino = document.getElementById('cfgEmergDestino');
+    const cfgEmergMaxGb = document.getElementById('cfgEmergMaxGb');
+    const cfgEmergEspera = document.getElementById('cfgEmergEspera');
+    let recTree = {};
+    let currentClipUrl = null;
+
+    function setRecTab(tab) {
+      const isCfg = tab === 'config';
+      tabRecVideos.classList.toggle('active', !isCfg);
+      tabRecConfig.classList.toggle('active', isCfg);
+      recVideosPane.classList.toggle('hidden', isCfg);
+      recConfigPane.classList.toggle('active', isCfg);
+    }
+    tabRecVideos.addEventListener('click', () => setRecTab('videos'));
+    tabRecConfig.addEventListener('click', () => setRecTab('config'));
+
+    document.getElementById('btnOpenRecCfgFromDrawer').addEventListener('click', () => {
+      closeDrawer();
+      recModal.classList.add('open');
+      setRecTab('config');
+      refreshRecordingsModal();
+    });
+
+    function updateSmartVisibility() {
+      const isSmart = cfgModo.value === 'inteligente';
+      smartTimesRow.style.display = isSmart ? 'grid' : 'none';
+      smartEventsBox.style.display = isSmart ? 'block' : 'none';
+      updatePathPreview();
+    }
+    cfgModo.addEventListener('change', updateSmartVisibility);
+
+    function updatePathPreview() {
+      const root = (cfgDestino.value.trim() || 'Z:\\Camaras_Seguridad').replace(/[\\\/]+$/, '');
+      const cam = cfgUsarNombreCarpeta.checked ? 'Sala' : 'C302_Sala';
+      const suffix = cfgModo.value === 'inteligente' ? '_Personas' : '';
+      const file = `${cam}-2026-12-12_113500${suffix}.mp4`;
+      const s = cfgEstructura.value;
+      const examples = {
+        anio_mes_dia: `${root}\\${cam}\\2026\\12\\12\\${file}`,
+        anio_semana_dia: `${root}\\${cam}\\2026\\Semana-50\\2026-12-12\\${file}`,
+        anio_mes: `${root}\\${cam}\\2026\\2026-12\\${file}`,
+        dia: `${root}\\${cam}\\2026-12-12\\${file}`,
+        plano: `${root}\\${cam}\\${file}`,
+      };
+      cfgPathPreview.textContent = examples[s] || examples.anio_mes_dia;
+    }
+    cfgDestino.addEventListener('input', updatePathPreview);
+    cfgEstructura.addEventListener('change', updatePathPreview);
+    cfgUsarNombreCarpeta.addEventListener('change', updatePathPreview);
+
+    function syncServerNames(serverNames) {
+      if (!serverNames || typeof serverNames !== 'object') return;
+      const merged = { ...getSavedNames(), ...serverNames };
+      localStorage.setItem(STORAGE_NAMES, JSON.stringify(merged));
+      refreshVisibleCameraNames();
+    }
+
+    function populateRecConfigForm(st) {
+      syncServerNames(st.nombres_camaras);
+      cfgActivo.checked = st.activo !== false;
+      cfgModo.value = st.modo_grabacion || 'inteligente';
+      cfgPreSeg.value = String(st.pre_evento_seg ?? 10);
+      cfgPostSeg.value = String(st.duracion_evento_seg ?? 60);
+      const allowedEvs = new Set(st.eventos_filtro || []);
+      document.querySelectorAll('.cfg-ev').forEach(cb => {
+        cb.checked = allowedEvs.size === 0 || allowedEvs.has(cb.value);
+      });
+      cfgAutostart.checked = Boolean(st.inicio_automatico);
+      cfgSoloLocal.checked = st.solo_local_config !== false;
+      cfgAudio.checked = st.grabar_audio !== false;
+      cfgDestino.value = st.destino || 'Z:\\Camaras_Seguridad';
+      cfgEstructura.value = st.estructura_carpetas || 'anio_mes_dia';
+      cfgUsarNombreCarpeta.checked = st.usar_nombre_amigable_carpeta !== false;
+      cfgMaxGb.value = st.max_gb ?? 100;
+      cfgRetVal.value = st.retencion_valor ?? 12;
+      cfgRetUnit.value = st.retencion_unidad || 'meses';
+      cfgBloqueMin.value = String(st.duracion_bloque_min ?? 15);
+      cfgEmergActiva.checked = st.emergencia_activa !== false;
+      cfgEmergAudio.checked = st.emergencia_audio !== false;
+      cfgEmergDestino.value = st.emergencia_destino || 'C:\\proyectos\\Seguridad_camaras\\Respaldo_Emergencia';
+      cfgEmergMaxGb.value = st.emergencia_max_gb ?? 2;
+      cfgEmergEspera.value = st.emergencia_espera_seg ?? 30;
+      const eSt = st.emergencia_estado?.status || 'en_espera';
+      cfgEmergStatus.textContent = eSt === 'grabando_webcam' ? '🚨 GRABANDO WEBCAM' : `● ${eSt}`;
+      cfgEmergStatus.style.color = eSt === 'grabando_webcam' ? '#f87171' : eSt === 'desactivado' ? '#94a3b8' : '#4ade80';
+      updateSmartVisibility();
+
+      const cams = st.camaras_disponibles?.length ? st.camaras_disponibles : streamIds;
+      const enabledMap = st.camaras_habilitadas || {};
+      const workers = st.workers || {};
+      cfgCamList.innerHTML = cams.map(c => {
+        const checked = enabledMap[c] !== false ? 'checked' : '';
+        const wStatus = workers[c]?.status || 'lista';
+        const folder = workers[c]?.folder || prettyName(c);
+        const dotColor = (wStatus === 'grabando' || wStatus === 'grabando_evento') ? '#22c55e'
+          : wStatus === 'vigilando' ? '#38bdf8'
+          : wStatus === 'pausada' ? '#94a3b8' : '#f59e0b';
+        return `
+          <div class="rec-toggle-row" style="gap:10px;">
+            <input type="checkbox" data-rec-cam="${c}" ${checked} title="Grabar esta cámara" />
+            <input type="text" data-rec-name="${c}" value="${prettyName(c)}" placeholder="Nombre de la cámara"
+              style="flex:1;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;" />
+            <span style="min-width:140px;text-align:right;font-size:11px;color:${dotColor};">
+              ● ${wStatus}<br/><small style="color:var(--muted);">📁 ${folder}</small>
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btnSaveFullRecCfg').addEventListener('click', async () => {
+      const camMap = {};
+      const namesMap = getSavedNames();
+      const evFilter = [];
+      document.querySelectorAll('.cfg-ev:checked').forEach(cb => evFilter.push(cb.value));
+      cfgCamList.querySelectorAll('input[data-rec-cam]').forEach(cb => {
+        camMap[cb.dataset.recCam] = cb.checked;
+      });
+      cfgCamList.querySelectorAll('input[data-rec-name]').forEach(inp => {
+        namesMap[inp.dataset.recName] = inp.value.trim();
+      });
+      try {
+        const r = await fetch(`${REC_API}/api/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            activo: cfgActivo.checked,
+            modo_grabacion: cfgModo.value,
+            eventos_filtro: evFilter,
+            pre_evento_seg: Number(cfgPreSeg.value),
+            duracion_evento_seg: Number(cfgPostSeg.value),
+            emergencia_activa: cfgEmergActiva.checked,
+            emergencia_audio: cfgEmergAudio.checked,
+            emergencia_destino: cfgEmergDestino.value.trim(),
+            emergencia_max_gb: Number(cfgEmergMaxGb.value),
+            emergencia_espera_seg: Number(cfgEmergEspera.value),
+            inicio_automatico: cfgAutostart.checked,
+            solo_local_config: cfgSoloLocal.checked,
+            grabar_audio: cfgAudio.checked,
+            destino: cfgDestino.value.trim(),
+            estructura_carpetas: cfgEstructura.value,
+            usar_nombre_amigable_carpeta: cfgUsarNombreCarpeta.checked,
+            nombres_camaras: namesMap,
+            max_gb: Number(cfgMaxGb.value),
+            retencion_valor: Number(cfgRetVal.value),
+            retencion_unidad: cfgRetUnit.value,
+            duracion_bloque_min: Number(cfgBloqueMin.value),
+            camaras_habilitadas: camMap
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) {
+          showToast(data.error || 'No se pudo guardar', 'error');
+          return;
+        }
+        syncServerNames(namesMap);
+        showToast('Configuración guardada y aplicada');
+        refreshRecordingsModal();
+      } catch {
+        showToast('No se pudo guardar (¿está corriendo grabador.py?)', 'error');
+      }
+    });
+
+    document.getElementById('btnCleanupNow').addEventListener('click', async () => {
+      try {
+        const r = await fetch(`${REC_API}/api/cleanup`, { method: 'POST' });
+        const d = await r.json();
+        if (!r.ok) {
+          showToast(d.error || 'No permitido', 'error');
+          return;
+        }
+        showToast(`Limpieza lista: ${d.deleted} archivo(s) borrados · Uso: ${d.used_gb} GB`);
+        refreshRecordingsModal();
+      } catch {
+        showToast('No se pudo ejecutar la limpieza', 'error');
+      }
+    });
+
+    recDeleteBtn.addEventListener('click', async () => {
+      if (!currentClipUrl) return;
+      try {
+        const r = await fetch(currentClipUrl, { method: 'DELETE' });
+        const d = await r.json();
+        if (!r.ok) {
+          showToast(d.error || 'No se pudo borrar', 'error');
+          return;
+        }
+        recVideo.pause();
+        recVideo.removeAttribute('src');
+        recVideo.load();
+        currentClipUrl = null;
+        recDownloadLink.style.display = 'none';
+        recDeleteBtn.style.display = 'none';
+        recCurrentLabel.textContent = 'Video eliminado';
+        showToast('Grabación eliminada');
+        refreshRecordingsModal();
+      } catch {
+        showToast('Error al eliminar video', 'error');
+      }
+    });
+
+    function renderRecClips() {
+      const cam = recCamSelect.value;
+      const day = recDaySelect.value;
+      const clips = recTree?.[cam]?.[day] || [];
+      if (clips.length === 0) {
+        recList.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px;">No hay videos en esta fecha todavía.</div>';
+        return;
+      }
+      recList.innerHTML = clips.map((c, idx) => `
+        <button class="rec-item" data-idx="${idx}">
+          <span>🕒 ${c.time}${c.tag ? ` <small style="background:rgba(59,130,246,0.22);color:#93c5fd;padding:1px 6px;border-radius:6px;margin-left:4px;">${c.tag}</small>` : ''}</span>
+          <small>${c.size_mb} MB</small>
+        </button>
+      `).join('');
+      recList.querySelectorAll('.rec-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          recList.querySelectorAll('.rec-item').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const clip = clips[Number(btn.dataset.idx)];
+          const fullUrl = `${REC_API}${clip.url}`;
+          currentClipUrl = fullUrl;
+          recVideo.src = fullUrl;
+          recVideo.play().catch(() => {});
+          recCurrentLabel.textContent = `${prettyName(cam)} · ${day} · ${clip.time} (${clip.size_mb} MB)`;
+          recDownloadLink.href = fullUrl;
+          recDownloadLink.download = `${prettyName(cam)}_${day}_${clip.name}`;
+          recDownloadLink.style.display = 'inline-flex';
+          recDeleteBtn.style.display = 'inline-flex';
+        });
+      });
+    }
+
+    function renderRecDays() {
+      const cam = recCamSelect.value;
+      const days = Object.keys(recTree?.[cam] || {});
+      recDaySelect.innerHTML = days.length
+        ? days.map(d => `<option value="${d}">${d}</option>`).join('')
+        : '<option value="">Sin fechas</option>';
+      renderRecClips();
+    }
+
+    async function refreshRecordingsModal() {
+      recUsageText.textContent = 'Cargando grabaciones del NAS...';
+      try {
+        const [stRes, recRes] = await Promise.all([
+          fetch(`${REC_API}/api/status`),
+          fetch(`${REC_API}/api/recordings`)
+        ]);
+        const st = await stRes.json();
+        const rec = await recRes.json();
+        populateRecConfigForm(st);
+        const pct = Math.min(100, Math.round((st.used_gb / Math.max(1, st.max_gb)) * 100));
+        recUsageText.textContent = `Usado: ${st.used_gb.toFixed(2)} GB de ${st.max_gb} GB (${st.clips_count} videos · máx ${st.retencion_valor} ${st.retencion_unidad})`;
+        recUsageFill.style.width = `${pct}%`;
+
+        recTree = rec.recordings || {};
+        const cams = Object.keys(recTree);
+        if (cams.length === 0) {
+          recCamSelect.innerHTML = '<option value="">Esperando primeros clips...</option>';
+          recDaySelect.innerHTML = '<option value="">—</option>';
+          recList.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px;">El grabador está activo. Apenas haya bloques grabados aparecerán aquí.</div>';
+          return;
+        }
+        recCamSelect.innerHTML = cams.map(c => `<option value="${c}">${prettyName(c)}</option>`).join('');
+        renderRecDays();
+      } catch {
+        recUsageText.textContent = 'Grabador NAS desconectado (puerto 1985)';
+        recUsageFill.style.width = '0%';
+        recList.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px;">Asegurate de tener corriendo <strong>grabador.py</strong> (o iniciar.bat).</div>';
+      }
+    }
+
+    // Sincronizar nombres desde el servidor al cargar la página
+    fetch(`${REC_API}/api/status`).then(r => r.json()).then(st => syncServerNames(st.nombres_camaras)).catch(() => {});
+
+    recCamSelect.addEventListener('change', renderRecDays);
+    recDaySelect.addEventListener('change', renderRecClips);
+    document.getElementById('btnRecordings').addEventListener('click', () => {
+      recModal.classList.add('open');
+      refreshRecordingsModal();
+    });
+    document.getElementById('btnReloadRec').addEventListener('click', refreshRecordingsModal);
+    function closeRecModal() {
+      recModal.classList.remove('open');
+      recVideo.pause();
+    }
+    document.getElementById('btnCloseRecModal').addEventListener('click', closeRecModal);
+    recModal.addEventListener('click', (e) => { if (e.target === recModal) closeRecModal(); });
+
+    // Ventana flotante para herramientas técnicas (sin cortar los streams)
+    const techModal = document.getElementById('techModal');
+    const techModalTitle = document.getElementById('techModalTitle');
+    const techModalNewTab = document.getElementById('techModalNewTab');
+    const techModalFrame = document.getElementById('techModalFrame');
+
+    function openTechModal(url, title) {
+      closeDrawer();
+      techModalTitle.textContent = title;
+      techModalNewTab.href = url;
+      techModalFrame.src = url;
+      techModal.classList.add('open');
+    }
+    function closeTechModal() {
+      techModal.classList.remove('open');
+      techModalFrame.src = 'about:blank';
+    }
+
+    document.querySelectorAll('.tech-open').forEach(btn => {
+      btn.addEventListener('click', () => openTechModal(btn.dataset.url, btn.dataset.title));
+    });
+    document.getElementById('btnCloseTechModal').addEventListener('click', closeTechModal);
+    techModal.addEventListener('click', (e) => {
+      if (e.target === techModal) closeTechModal();
+    });
+
+    // Enfoque de una sola cámara (sin cortar el stream)
+    function setFocus(id) {
+      focusedId = id;
+      document.body.classList.toggle('has-focus', Boolean(id));
+      document.querySelectorAll('.cam-card').forEach(c => {
+        const isMatch = c.dataset.camId === id;
+        c.classList.toggle('focused', isMatch);
+        const expandLbl = c.querySelector('.expand-lbl');
+        if (expandLbl) expandLbl.textContent = isMatch ? 'Ver todas' : 'Agrandar';
+      });
+      if (id) focusTitleText.textContent = prettyName(id);
+    }
+    document.getElementById('btnExitFocus').addEventListener('click', () => setFocus(null));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (recModal.classList.contains('open')) closeRecModal();
+        else if (techModal.classList.contains('open')) closeTechModal();
+        else if (drawer.classList.contains('open')) closeDrawer();
+        else if (focusedId) setFocus(null);
+      }
+    });
+
+    // Tomar foto directa del elemento <video>
+    function takeSnapshot(id, videoEl) {
+      if (!videoEl || videoEl.videoWidth === 0) {
+        showToast('Esperá a que cargue el video para sacar la foto', 'warn');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = videoEl.videoWidth;
+      canvas.height = videoEl.videoHeight;
+      canvas.getContext('2d').drawImage(videoEl, 0, 0);
+      const link = document.createElement('a');
+      const now = new Date();
+      const stamp = now.toISOString().slice(0, 19).replace(/[T:]/g, '-');
+      link.download = `${prettyName(id).replace(/\s+/g, '_')}_${stamp}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`Foto de ${prettyName(id)} guardada`);
+    }
+
+    // Audio Boost hasta 200% con Web Audio API (GainNode + DynamicsCompressor anti-saturación)
+    function createAudioBoost(videoEl) {
+      let ctx = null;
+      let gainNode = null;
+      let initialized = false;
+
+      function ensureInit() {
+        if (initialized || !videoEl) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        ctx = new AudioCtx();
+        const source = ctx.createMediaElementSource(videoEl);
+        gainNode = ctx.createGain();
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -6;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.005;
+        compressor.release.value = 0.1;
+
+        source.connect(gainNode);
+        gainNode.connect(compressor);
+        compressor.connect(ctx.destination);
+        initialized = true;
+      }
+
+      return {
+        setVolume(pct, muted) {
+          if (!videoEl) return;
+          const clamped = Math.max(0, Math.min(200, Number(pct) || 0));
+          if (muted || clamped === 0) {
+            videoEl.muted = true;
+            if (gainNode) gainNode.gain.value = 0;
+            return;
+          }
+          ensureInit();
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          videoEl.muted = false;
+          videoEl.volume = 1.0;
+          if (gainNode) {
+            gainNode.gain.value = clamped / 100;
+          } else {
+            videoEl.volume = Math.min(1.0, clamped / 100);
+          }
+        },
+        destroy() {
+          if (ctx) {
+            ctx.close().catch(() => {});
+            ctx = null;
+            gainNode = null;
+            initialized = false;
+          }
+        }
+      };
+    }
+
+    // Hablar por micrófono (audio bidireccional WebRTC sendonly independiente)
+    function stopTalk(id) {
+      const session = activeTalkSessions.get(id);
+      if (!session) return;
+      try { session.stream.getTracks().forEach(t => t.stop()); } catch {}
+      try { session.pc.close(); } catch {}
+      try { session.ws.close(); } catch {}
+      activeTalkSessions.delete(id);
+    }
+
+    async function startTalk(id, onStateChange) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('El micrófono requiere abrir la web en la PC principal (localhost:1984)', 'warn');
+        return false;
+      }
+      let micStream;
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+      } catch (err) {
+        showToast('No se pudo acceder al micrófono (revisá el permiso en el navegador)', 'error');
+        return false;
+      }
+
+      const pc = new RTCPeerConnection({
+        iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }]
+      });
+      const track = micStream.getAudioTracks()[0];
+      pc.addTransceiver(track, { direction: 'sendonly' });
+
+      const wsUrl = new URL('api/ws?src=' + encodeURIComponent(id), location.href);
+      wsUrl.protocol = wsUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(wsUrl.toString());
+
+      activeTalkSessions.set(id, { pc, ws, stream: micStream });
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const fail = (msg) => {
+          if (settled) return;
+          settled = true;
+          stopTalk(id);
+          onStateChange(false);
+          if (msg) showToast(msg, 'error');
+          resolve(false);
+        };
+
+        ws.addEventListener('open', async () => {
+          pc.addEventListener('icecandidate', ev => {
+            if (ev.candidate && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'webrtc/candidate', value: ev.candidate.candidate }));
+            }
+          });
+          try {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            ws.send(JSON.stringify({ type: 'webrtc/offer', value: pc.localDescription.sdp }));
+          } catch (e) {
+            fail('Error al iniciar audio con la cámara');
+          }
+        });
+
+        ws.addEventListener('message', async ev => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'webrtc/candidate') {
+            pc.addIceCandidate({ candidate: msg.value, sdpMid: '0' }).catch(() => {});
+          } else if (msg.type === 'webrtc/answer') {
+            try {
+              await pc.setRemoteDescription({ type: 'answer', sdp: msg.value });
+              if (!settled) {
+                settled = true;
+                onStateChange(true);
+                showToast(`Micrófono activo en ${prettyName(id)}`);
+                resolve(true);
+              }
+            } catch (e) {
+              fail('No se pudo conectar el micrófono a la cámara');
+            }
+          } else if (msg.type === 'error') {
+            fail(`La cámara rechazó el micrófono: ${msg.value}`);
+          }
+        });
+
+        ws.addEventListener('error', () => fail('Error de conexión con go2rtc'));
+        ws.addEventListener('close', () => {
+          if (activeTalkSessions.has(id)) {
+            stopTalk(id);
+            onStateChange(false);
+          }
+        });
+      });
+    }
+
+    function createCameraCard(id) {
+      const card = document.createElement('section');
+      card.className = 'cam-card';
+      card.dataset.camId = id;
+
+      const videoWrap = document.createElement('div');
+      videoWrap.className = 'video-wrap';
+      card.appendChild(videoWrap);
+
+      const top = document.createElement('div');
+      top.className = 'cam-top';
+      top.innerHTML = `
+        <div class="cam-badge"><span class="cam-name-text">${prettyName(id)}</span></div>
+        <div class="cam-state"><span class="cam-state-dot"></span><span class="cam-state-txt">Conectando...</span></div>
+      `;
+
+      const stateEl = top.querySelector('.cam-state');
+      const stateTxt = top.querySelector('.cam-state-txt');
+
+      let currentStream = null;
+      let audioBoost = null;
+      const savedVols = getSavedVols();
+      let volPct = typeof savedVols[id] === 'number' ? savedVols[id] : 100;
+      let isMuted = true; // Autoplay seguro en navegadores; un toque activa el volumen elegido
+
+      // Estado de zoom digital + paneo
+      let zoom = 1;
+      let panX = 0;
+      let panY = 0;
+
+      function updateZoomTransform() {
+        const maxPan = (zoom - 1) * 45;
+        panX = Math.max(-maxPan, Math.min(maxPan, panX));
+        panY = Math.max(-maxPan, Math.min(maxPan, panY));
+        videoWrap.style.transform = `scale(${zoom}) translate(${panX / zoom}%, ${panY / zoom}%)`;
+        card.classList.toggle('zoomed', zoom > 1);
+        zoomLbl.textContent = `${zoom.toFixed(1).replace('.0', '')}×`;
+      }
+
+      function mountStream() {
+        stopTalk(id);
+        card.classList.remove('talking');
+        if (audioBoost) audioBoost.destroy();
+        videoWrap.innerHTML = '';
+
+        stateEl.className = 'cam-state';
+        stateTxt.textContent = 'Conectando...';
+
+        const vs = document.createElement('video-stream');
+        vs.background = true;
+        vs.mode = 'webrtc,mse,hls,mjpeg';
+        vs.src = new URL('api/ws?src=' + encodeURIComponent(id), location.href);
+        videoWrap.appendChild(vs);
+
+        requestAnimationFrame(() => {
+          if (!vs.video) return;
+          vs.video.controls = false;
+          vs.video.muted = true;
+          vs.video.playsInline = true;
+          audioBoost = createAudioBoost(vs.video);
+          if (!isMuted) audioBoost.setVolume(volPct, false);
+
+          vs.video.addEventListener('playing', () => {
+            stateEl.className = 'cam-state live';
+            stateTxt.textContent = 'En vivo';
+          });
+          vs.video.addEventListener('waiting', () => {
+            stateEl.className = 'cam-state';
+            stateTxt.textContent = 'Cargando...';
+          });
+          vs.video.addEventListener('error', () => {
+            stateEl.className = 'cam-state error';
+            stateTxt.textContent = 'Sin señal';
+          });
+        });
+
+        currentStream = vs;
+      }
+
+      const controls = document.createElement('div');
+      controls.className = 'cam-controls';
+      controls.innerHTML = `
+        <div class="vol-group" title="Volumen de la cámara (hasta 200%)">
+          <button class="ctrl-btn btn-mute" title="Activar o silenciar audio">
+            <svg class="ico-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+          <input class="vol-slider" type="range" min="0" max="200" step="5" value="${volPct}" />
+          <span class="vol-pct">0%</span>
+        </div>
+
+        <button class="ctrl-btn btn-talk" title="Hablar por el micrófono hacia la cámara">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+          <span class="talk-lbl">Hablar</span>
+        </button>
+
+        <button class="ctrl-btn btn-ptz-toggle" title="Mover la cámara y ver opciones">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/>
+            <polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/>
+            <line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
+          </svg>
+          <span>Mover</span>
+        </button>
+
+        <div class="zoom-group" title="Zoom digital (clic en 1× para restablecer)">
+          <button class="ctrl-btn btn-zout" title="Alejar">−</button>
+          <span class="zoom-lbl">1×</span>
+          <button class="ctrl-btn btn-zin" title="Acercar">+</button>
+        </div>
+
+        <button class="ctrl-btn btn-snap" title="Guardar foto de esta cámara">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          <span>Foto</span>
+        </button>
+
+        <button class="ctrl-btn btn-refresh" title="Reconectar esta cámara">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn btn-expand" title="Agrandar o volver a todas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+          <span class="expand-lbl">Agrandar</span>
+        </button>
+      `;
+
+      const btnMute = controls.querySelector('.btn-mute');
+      const volSlider = controls.querySelector('.vol-slider');
+      const volPctEl = controls.querySelector('.vol-pct');
+      const btnTalk = controls.querySelector('.btn-talk');
+      const talkLbl = controls.querySelector('.talk-lbl');
+      const zoomLbl = controls.querySelector('.zoom-lbl');
+
+      function renderVolumeUI() {
+        const effective = isMuted ? 0 : volPct;
+        volSlider.value = effective;
+        volPctEl.textContent = `${effective}%`;
+        const boosted = effective > 100;
+        volSlider.classList.toggle('boosted', boosted);
+        volPctEl.classList.toggle('boosted', boosted);
+        btnMute.innerHTML = effective === 0
+          ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+               <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+             </svg>`
+          : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+               ${effective > 100 ? '<path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>' : ''}
+             </svg>`;
+      }
+
+      btnMute.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isMuted) {
+          if (volPct === 0) volPct = 100;
+          isMuted = false;
+        } else {
+          isMuted = true;
+        }
+        if (audioBoost) audioBoost.setVolume(volPct, isMuted);
+        renderVolumeUI();
+      });
+
+      volSlider.addEventListener('input', (e) => {
+        e.stopPropagation();
+        const val = Number(e.target.value);
+        volPct = val;
+        isMuted = val === 0;
+        saveVol(id, val);
+        if (audioBoost) audioBoost.setVolume(volPct, isMuted);
+        renderVolumeUI();
+      });
+      volSlider.addEventListener('click', e => e.stopPropagation());
+
+      function setTalkUI(talking) {
+        btnTalk.classList.toggle('talking', talking);
+        card.classList.toggle('talking', talking);
+        talkLbl.textContent = talking ? 'Hablando...' : 'Hablar';
+      }
+
+      btnTalk.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (activeTalkSessions.has(id)) {
+          stopTalk(id);
+          setTalkUI(false);
+          showToast('Micrófono desactivado');
+        } else {
+          btnTalk.disabled = true;
+          await startTalk(id, setTalkUI);
+          btnTalk.disabled = false;
+        }
+      });
+
+      // Zoom + arrastre
+      controls.querySelector('.btn-zin').addEventListener('click', (e) => {
+        e.stopPropagation();
+        zoom = Math.min(3, +(zoom + 0.5).toFixed(1));
+        updateZoomTransform();
+      });
+      controls.querySelector('.btn-zout').addEventListener('click', (e) => {
+        e.stopPropagation();
+        zoom = Math.max(1, +(zoom - 0.5).toFixed(1));
+        if (zoom === 1) { panX = 0; panY = 0; }
+        updateZoomTransform();
+      });
+      zoomLbl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        zoom = 1; panX = 0; panY = 0;
+        updateZoomTransform();
+      });
+
+      let dragging = false;
+      let startX = 0, startY = 0, startPanX = 0, startPanY = 0;
+      card.addEventListener('mousedown', (e) => {
+        if (zoom <= 1 || e.target.closest('.cam-controls') || e.target.closest('.ptz-pad')) return;
+        dragging = true;
+        card.classList.add('dragging');
+        startX = e.clientX;
+        startY = e.clientY;
+        startPanX = panX;
+        startPanY = panY;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const rect = card.getBoundingClientRect();
+        panX = startPanX + ((e.clientX - startX) / rect.width) * 100;
+        panY = startPanY + ((e.clientY - startY) / rect.height) * 100;
+        updateZoomTransform();
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        card.classList.remove('dragging');
+      });
+
+      controls.querySelector('.btn-snap').addEventListener('click', (e) => {
+        e.stopPropagation();
+        takeSnapshot(id, currentStream?.video);
+      });
+
+      controls.querySelector('.btn-refresh').addEventListener('click', (e) => {
+        e.stopPropagation();
+        mountStream();
+        setTalkUI(false);
+      });
+
+      controls.querySelector('.btn-expand').addEventListener('click', (e) => {
+        e.stopPropagation();
+        setFocus(focusedId === id ? null : id);
+      });
+
+      card.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.cam-controls') || e.target.closest('.ptz-pad')) return;
+        setFocus(focusedId === id ? null : id);
+      });
+
+      renderVolumeUI();
+      mountStream();
+
+      // Pad flotante PTZ + controles MIoT (Visión nocturna y Seguimiento)
+      const ptzPad = document.createElement('div');
+      ptzPad.className = 'ptz-pad';
+      ptzPad.innerHTML = `
+        <div class="ptz-grid">
+          <div></div>
+          <button class="ptz-btn" data-op="3" title="Mover arriba">▲</button>
+          <div></div>
+          <button class="ptz-btn" data-op="1" title="Mover izquierda">◀</button>
+          <div class="ptz-center"></div>
+          <button class="ptz-btn" data-op="2" title="Mover derecha">▶</button>
+          <div></div>
+          <button class="ptz-btn" data-op="4" title="Mover abajo">▼</button>
+          <div></div>
+        </div>
+        <div class="ptz-extras">
+          <button class="ctrl-btn btn-night" title="Cambiar modo de visión nocturna">🌙 Nocturna: Auto</button>
+          <button class="ctrl-btn btn-track" title="Activar o desactivar seguimiento humano">🏃 Seguir: ...</button>
+        </div>
+      `;
+
+      const btnPtzToggle = controls.querySelector('.btn-ptz-toggle');
+      const btnNight = ptzPad.querySelector('.btn-night');
+      const btnTrack = ptzPad.querySelector('.btn-track');
+      const miot = getMiotProfile(id);
+      let nightVal = 2; // 2=Auto
+      let trackVal = false;
+
+      async function syncMiotState(retried = false) {
+        try {
+          const r = await fetch(`api/xiaomi/miot?src=${encodeURIComponent(id)}&props=2.3,2.${miot.trackPiid}`);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const props = await r.json();
+          props.forEach(p => {
+            if (p.siid === 2 && p.piid === 3 && typeof p.value === 'number') nightVal = p.value;
+            if (p.siid === 2 && p.piid === miot.trackPiid && typeof p.value === 'boolean') trackVal = p.value;
+          });
+          btnNight.textContent = `🌙 Nocturna: ${miot.nightLabels[nightVal] ?? 'Auto'}`;
+          btnTrack.textContent = `🏃 Seguir: ${trackVal ? 'Sí' : 'No'}`;
+          btnTrack.classList.toggle('on', trackVal);
+        } catch {
+          if (!retried) {
+            setTimeout(() => syncMiotState(true), 1200);
+          } else {
+            btnTrack.textContent = `🏃 Seguir: ${trackVal ? 'Sí' : 'No'}`;
+          }
+        }
+      }
+
+      btnPtzToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = card.classList.toggle('ptz-open');
+        btnPtzToggle.classList.toggle('on', isOpen);
+        if (isOpen) syncMiotState();
+      });
+
+      ptzPad.querySelectorAll('.ptz-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const op = Number(btn.dataset.op);
+          const data = encodeURIComponent(JSON.stringify({ operation: op }));
+          try {
+            const r = await fetch(`api/xiaomi/command?src=${encodeURIComponent(id)}&cmd=0x112&data=${data}`, { method: 'POST' });
+            if (!r.ok) {
+              const txt = await r.text();
+              showToast(`No se pudo mover: ${txt.trim()}`, 'warn');
+            }
+          } catch {
+            showToast('Error al enviar movimiento a la cámara', 'error');
+          }
+        });
+      });
+
+      btnNight.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const next = miot.nextNight(nightVal);
+        try {
+          const r = await fetch(`api/xiaomi/miot?src=${encodeURIComponent(id)}&siid=2&piid=3&value=${next}`, { method: 'POST' });
+          if (r.ok) {
+            nightVal = next;
+            btnNight.textContent = `🌙 Nocturna: ${miot.nightLabels[nightVal] ?? 'Auto'}`;
+            showToast(`Visión nocturna: ${miot.nightLabels[nightVal] ?? 'Auto'}`);
+          }
+        } catch {}
+      });
+
+      btnTrack.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const next = !trackVal;
+        try {
+          const r = await fetch(`api/xiaomi/miot?src=${encodeURIComponent(id)}&siid=2&piid=${miot.trackPiid}&value=${next}`, { method: 'POST' });
+          if (r.ok) {
+            trackVal = next;
+            btnTrack.textContent = `🏃 Seguir: ${trackVal ? 'Sí' : 'No'}`;
+            btnTrack.classList.toggle('on', trackVal);
+            showToast(`Seguimiento ${trackVal ? 'activado' : 'desactivado'}`);
+          }
+        } catch {}
+      });
+
+      card.appendChild(top);
+      card.appendChild(ptzPad);
+      card.appendChild(controls);
+      return card;
+    }
+
+    function applyGridClass() {
+      const n = streamIds.length;
+      const base = n <= 4 ? `count-${n}` : 'count-4';
+      grid.className = force2x2 ? 'layout-2x2' : base;
+      btnLayout.classList.toggle('active', force2x2);
+      lblLayout.textContent = force2x2 ? 'Automático' : 'Grilla 2×2';
+    }
+
+    async function loadStreams() {
+      activeTalkSessions.forEach((_, id) => stopTalk(id));
+      try {
+        const res = await fetch('api/streams', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        streamIds = Object.keys(data);
+        streamModels = {};
+        streamIds.forEach(id => {
+          const prodUrl = data[id]?.producers?.[0]?.url || '';
+          const m = prodUrl.match(/model=([^&]+)/i);
+          streamModels[id] = m ? decodeURIComponent(m[1]) : '';
+        });
+
+        globalStatus.classList.remove('offline');
+        globalStatusText.textContent = `${streamIds.length} ${streamIds.length === 1 ? 'cámara lista' : 'cámaras listas'}`;
+
+        if (streamIds.length === 0) {
+          grid.className = '';
+          grid.innerHTML = `
+            <div class="empty">
+              <h2>Todavía no hay cámaras conectadas</h2>
+              <p>Entrá a <strong>Ajustes → Agregar cámara</strong> para vincular tu cuenta de Xiaomi.</p>
+              <button class="btn primary" onclick="document.getElementById('btnSettings').click()">Abrir Ajustes</button>
+            </div>
+          `;
+          return;
+        }
+
+        setFocus(null);
+        grid.innerHTML = '';
+        applyGridClass();
+        streamIds.forEach(id => grid.appendChild(createCameraCard(id)));
+      } catch (err) {
+        globalStatus.classList.add('offline');
+        globalStatusText.textContent = 'Sin conexión con el servidor';
+        grid.className = '';
+        grid.innerHTML = `
+          <div class="empty">
+            <h2>No se pudo conectar</h2>
+            <p>Verificá que <strong>iniciar.bat</strong> esté abierto en la computadora principal y tocá Recargar.</p>
+            <button class="btn primary" onclick="location.reload()">Reintentar</button>
+          </div>
+        `;
+      }
+    }
+
+    btnLayout.addEventListener('click', () => {
+      force2x2 = !force2x2;
+      applyGridClass();
+    });
+
+    document.getElementById('btnReloadAll').addEventListener('click', () => {
+      loadStreams();
+      showToast('Reconectando cámaras...');
+    });
+
+    document.getElementById('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = Boolean(document.fullscreenElement);
+      document.body.classList.toggle('cinema', isFs);
+    });
+
+    let hideTimer;
+    document.addEventListener('mousemove', (e) => {
+      if (!document.body.classList.contains('cinema')) return;
+      if (e.clientY < 60) {
+        document.body.classList.add('show-header');
+        clearTimeout(hideTimer);
+      } else {
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => document.body.classList.remove('show-header'), 1500);
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      activeTalkSessions.forEach((_, id) => stopTalk(id));
+    });
+
+    loadStreams();
+  </script>
+</body>
+</html>

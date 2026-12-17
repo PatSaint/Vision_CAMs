@@ -1,0 +1,20 @@
+# Configuraciones privadas (contienen tokens de Xiaomi, IPs y rutas personales)
+go2rtc.yaml
+config_grabacion.json
+
+# Binarios descargados (descargar desde Releases oficiales)
+go2rtc.exe
+go2rtc_original.exe
+*.exe
+*.zip
+
+# Respaldos locales, videos y accesos directos de máquina
+Respaldo_Emergencia/
+*.mp4
+*.ts
+*.lnk
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

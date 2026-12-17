@@ -1,0 +1,38 @@
+{
+  "activo": true,
+  "modo_grabacion": "inteligente",
+  "eventos_filtro": [
+    "PeopleMotion",
+    "ObjectMotion",
+    "Pet",
+    "BabyCry",
+    "Sound"
+  ],
+  "pre_evento_seg": 10,
+  "duracion_evento_seg": 60,
+  "emergencia_activa": true,
+  "emergencia_destino": "C:\\proyectos\\Seguridad_camaras\\Respaldo_Emergencia",
+  "emergencia_max_gb": 2,
+  "emergencia_espera_seg": 30,
+  "emergencia_audio": true,
+  "emergencia_video_dev": "Integrated Camera",
+  "emergencia_audio_dev": "",
+  "inicio_automatico": true,
+  "solo_local_config": true,
+  "nas_unc": "\\\\192.168.X.X\\home",
+  "destino": "Z:\\Camaras_Seguridad",
+  "estructura_carpetas": "anio_mes_dia",
+  "usar_nombre_amigable_carpeta": true,
+  "nombres_camaras": {
+    "Camara_Sala": "Sala",
+    "Camara_Piso2": "Piso 2"
+  },
+  "max_gb": 100,
+  "retencion_valor": 12,
+  "retencion_unidad": "meses",
+  "duracion_bloque_min": 15,
+  "grabar_audio": true,
+  "go2rtc_url": "http://localhost:1984",
+  "puerto_grabaciones": 1985,
+  "camaras_habilitadas": {}
+}

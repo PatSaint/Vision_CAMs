@@ -1,0 +1,18 @@
+api:
+  listen: ":1984"
+  origin: "*"
+  static_dir: "www"
+
+log:
+  level: info
+
+streams:
+  Camara_Sala:
+    - xiaomi://TU_ID_XIAOMI:us@192.168.X.X?did=TU_DID&model=xiaomi.camera.c302n
+  Camara_Piso2:
+    - xiaomi://TU_ID_XIAOMI:us@192.168.X.X?did=TU_DID&model=xiaomi.camera.c302n
+  # Ejemplo cámara remota (vía Tailscale Subnet Routing en otra casa):
+  # Camara_Remota:
+  #   - xiaomi://TU_ID_XIAOMI:us@192.168.Y.Y?did=TU_DID&model=chuangmi.camera.046c04
+
+# El bloque xiaomi: se genera automáticamente al iniciar sesión desde http://localhost:1984/add.html
